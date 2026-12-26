@@ -24,7 +24,7 @@ export const EVENT_CONFIG = {
   instagramUrl: "https://instagram.com/ssf_thenhippalam_division",
   helplineLabel: "Division Helpdesk",
   helplinePhone: "+91 85477 40338", // TODO: replace with real coordinator number
-  whatsappGroupUrl: "", // TODO: optionally paste WhatsApp community link to show after signup
+  whatsappGroupUrl: "https://chat.whatsapp.com/EMbfrYjXT2yA90IpVRXHed?s=cl&p=a&iam=2", // TODO: optionally paste WhatsApp community link to show after signup
 
   // Assets (placed inside /public/images/)
   assets: {
