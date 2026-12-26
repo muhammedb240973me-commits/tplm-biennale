@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #121315;
+    color: #f4f2ec;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+/* Subtle architectural concrete grain */
+.concrete-grain {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.03), transparent 40%),
+    radial-gradient(circle at 80% 60%, rgba(232, 157, 36, 0.05), transparent 45%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+
+/* Poster-inspired golden horizon beam */
+.golden-horizon {
+  background: radial-gradient(
+      ellipse 70% 45% at 15% 58%,
+      rgba(232, 157, 36, 0.34),
+      rgba(214, 40, 40, 0.1) 45%,
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 88% 12%,
+      rgba(14, 165, 233, 0.16),
+      rgba(147, 51, 234, 0.1) 45%,
+      transparent 75%
+    );
+}
+
+/* Biennale emblem spectrum */
+.spectrum-bar {
+  background: linear-gradient(90deg, #ef4444 0%, #e89d24 32%, #9333ea 68%, #0ea5e9 100%);
+}
+
+.spectrum-text {
+  background: linear-gradient(90deg, #f4f2ec 0%, #f5b942 40%, #ef4444 75%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Etched concrete wall lettering */
+.etched-text {
+  color: rgba(244, 242, 236, 0.085);
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Infinite subtle ticker */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Rocket vibration on ignition */
+@keyframes rumble {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, 2px); }
+}
+
+.animate-rumble {
+  animation: rumble 0.12s linear infinite;
+}
+
+/* Hide scrollbars inside horizontal pills */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
