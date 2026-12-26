@@ -22,12 +22,16 @@ import ArenaPreview from "./components/ArenaPreview";
 import AuthModal from "./components/AuthModal";
 import StudentHubDrawer from "./components/StudentHubDrawer";
 import Footer from "./components/Footer";
+import { ConfigProvider, useEventConfig } from "./context/ConfigContext";
+import AdminApp from "./admin/AdminApp";
 
 const INTRO_SESSION_KEY = "hsb_rocket_seen_v1";
 
 function BiennaleSite() {
   const { student, stats, openAuth, openHub } = useAuth();
   const [heroLogoError, setHeroLogoError] = useState(false);
+
+  const { config } = useEventConfig();
 
   const [showIntro, setShowIntro] = useState(() => {
     if (!EVENT_CONFIG.rocketIntro.enabled) return false;
@@ -459,10 +463,33 @@ function BiennaleSite() {
   );
 }
 
-export default function App() {
+function AppRouter() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+
+  useEffect(() => {
+    const onPop = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const isAdminRoute =
+    pathname === "/admin" || pathname.startsWith("/admin/");
+
+  if (isAdminRoute) {
+    return <AdminApp pathname={pathname} />;
+  }
+
   return (
     <AuthProvider>
       <BiennaleSite />
     </AuthProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <ConfigProvider>
+      <AppRouter />
+    </ConfigProvider>
   );
 }

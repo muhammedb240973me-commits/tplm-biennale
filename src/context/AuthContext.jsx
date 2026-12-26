@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { EVENT_CONFIG } from "../config/eventConfig";
+import { useEventConfig } from "./ConfigContext";
 
 const SESSION_KEY = "hsb_student_session_v1";
 const REFERRAL_KEY = "hsb_referral_code_v1";
@@ -122,6 +123,8 @@ export function AuthProvider({ children }) {
   const openHub = useCallback(() => setHubOpen(true), []);
   const closeHub = useCallback(() => setHubOpen(false), []);
 
+  const { config } = useEventConfig();
+
   const registerStudent = useCallback(
     async (formData) => {
       if (!isSupabaseConfigured || !supabase) {
@@ -139,6 +142,7 @@ export function AuthProvider({ children }) {
         p_unit: formData.unit,
         p_referred_by: formData.referralCode || null,
         p_signup_xp: EVENT_CONFIG.xp.registrationBonus,
+        p_signup_xp: config.xp.registrationBonus,
       });
 
       if (error) {
