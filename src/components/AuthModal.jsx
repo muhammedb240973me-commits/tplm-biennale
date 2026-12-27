@@ -1,8 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Zap, AlertCircle, CheckCircle2, ArrowRight, UserCheck, ChevronRight } from "lucide-react";
+import {
+  X,
+  Zap,
+  AlertCircle,
+  CheckCircle2,
+  ArrowRight,
+  UserCheck,
+  ChevronRight,
+} from "lucide-react";
 import { EVENT_CONFIG } from "../config/eventConfig";
 import { useAuth } from "../context/AuthContext";
+
+const OTHER_SCHOOL_VALUE = "__OTHER_SCHOOL__";
+const OUTSIDE_SECTOR_VALUE = "Outside Thenhippalam";
 
 export default function AuthModal() {
   const {
@@ -18,15 +29,21 @@ export default function AuthModal() {
     isSupabaseConfigured,
   } = useAuth();
 
-  const sectorNames = Object.keys(EVENT_CONFIG.registration.sectors);
+  const schoolOptions = EVENT_CONFIG.registration.schools || [];
+  const baseSectorNames = Object.keys(EVENT_CONFIG.registration.sectors || {});
+  const sectorNames = baseSectorNames.includes(OUTSIDE_SECTOR_VALUE)
+    ? baseSectorNames
+    : [...baseSectorNames, OUTSIDE_SECTOR_VALUE];
 
   const [form, setForm] = useState({
     fullName: "",
     phone: "",
     classLevel: EVENT_CONFIG.registration.classes[0],
-    stream: EVENT_CONFIG.registration.streams[0],
+    stream: "",
     schoolName: "",
+    customSchool: "",
     sector: "",
+    customSector: "",
     unit: "",
     customUnit: "",
     referralCode: "",
@@ -50,14 +67,27 @@ export default function AuthModal() {
     }
   }, [authModalOpen, authMode, referralCode]);
 
-  const availableUnits = form.sector
-    ? EVENT_CONFIG.registration.sectors[form.sector] || ["Other"]
-    : [];
+  const isOtherSchool = form.schoolName === OTHER_SCHOOL_VALUE;
+  const isOutsideSector = form.sector === OUTSIDE_SECTOR_VALUE;
+
+  const availableUnits =
+    form.sector && !isOutsideSector
+      ? EVENT_CONFIG.registration.sectors[form.sector] || ["Other"]
+      : [];
+
+  const handleSchoolChange = (value) => {
+    setForm((prev) => ({
+      ...prev,
+      schoolName: value,
+      customSchool: value === OTHER_SCHOOL_VALUE ? prev.customSchool : "",
+    }));
+  };
 
   const handleSectorChange = (sector) => {
     setForm((prev) => ({
       ...prev,
       sector,
+      customSector: sector === OUTSIDE_SECTOR_VALUE ? prev.customSector : "",
       unit: "",
       customUnit: "",
     }));
@@ -67,10 +97,26 @@ export default function AuthModal() {
     e.preventDefault();
     setError("");
 
-    const finalUnit =
-      form.unit === "Other" ? form.customUnit.trim() : form.unit;
+    const finalSchoolName = (
+      isOtherSchool ? form.customSchool : form.schoolName
+    ).trim();
+    const finalSector = (
+      isOutsideSector ? form.customSector : form.sector
+    ).trim();
+    const finalUnit = (
+      isOutsideSector || form.unit === "Other" ? form.customUnit : form.unit
+    ).trim();
+
+    if (!finalSchoolName) {
+      setError("Please select or enter your school name.");
+      return;
+    }
+    if (!finalSector) {
+      setError("Please enter your sector name.");
+      return;
+    }
     if (!finalUnit) {
-      setError("Please specify your Unit name.");
+      setError("Please specify your unit name.");
       return;
     }
 
@@ -81,8 +127,8 @@ export default function AuthModal() {
         phone: form.phone,
         classLevel: form.classLevel,
         stream: form.stream,
-        schoolName: form.schoolName,
-        sector: form.sector,
+        schoolName: finalSchoolName,
+        sector: finalSector,
         unit: finalUnit,
         referralCode: form.referralCode,
       });
@@ -381,70 +427,198 @@ export default function AuthModal() {
                       </select>
                     </div>
 
-                    {/* School Name */}
+                    {/* School Name (Dropdown + Manual Entry Option) */}
                     <div>
                       <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cream/70">
                         School Name *
                       </label>
-                      <input
-                        type="text"
+                      <select
                         required
-                        placeholder="Enter your Higher Secondary School"
                         value={form.schoolName}
-                        onChange={(e) => setForm({ ...form, schoolName: e.target.value })}
-                        className="w-full rounded-xl border border-cream/15 bg-obsidian px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/30 focus:border-amberGlow focus:outline-none"
-                      />
+                        onChange={(e) => handleSchoolChange(e.target.value)}
+                        className={`w-full rounded-xl border border-cream/15 bg-obsidian px-3.5 py-2.5 text-sm focus:border-amberGlow focus:outline-none ${
+                          form.schoolName ? "text-cream" : "text-cream/40"
+                        }`}
+                      >
+                        <option value="" disabled className="bg-obsidian text-cream/40">
+                          Select your school
+                        </option>
+                        {schoolOptions.map((school) => (
+                          <option key={school} value={school} className="bg-obsidian text-cream">
+                            {school}
+                          </option>
+                        ))}
+                        <option
+                          value={OTHER_SCHOOL_VALUE}
+                          className="bg-obsidian text-amberGlow"
+                        >
+                          Other (Not in list — type manually)
+                        </option>
+                      </select>
+
+                      {isOtherSchool && (
+                        <input
+                          type="text"
+                          required
+                          autoFocus
+                          placeholder="Type your Higher Secondary School name"
+                          value={form.customSchool}
+                          onChange={(e) =>
+                            setForm({ ...form, customSchool: e.target.value })
+                          }
+                          className="mt-2.5 w-full rounded-xl border border-amberGlow/40 bg-obsidian px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-amberGlow focus:outline-none"
+                        />
+                      )}
                     </div>
 
-                    {/* Sector & Dependent Unit */}
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cream/70">
-                          Sector *
-                        </label>
-                        <select
-                          required
-                          value={form.sector}
-                          onChange={(e) => handleSectorChange(e.target.value)}
-                          className={`w-full rounded-xl border border-cream/15 bg-obsidian px-3.5 py-2.5 text-sm focus:border-amberGlow focus:outline-none ${
-                            form.sector ? "text-cream" : "text-cream/40"
-                          }`}
-                        >
-                          <option value="" disabled className="bg-obsidian text-cream/40">
-                            Select Sector
-                          </option>
-                          {sectorNames.map((sec) => (
-                            <option key={sec} value={sec} className="bg-obsidian text-cream">
-                              {sec}
+                    {/* Sector & Dependent Unit (or Manual Inputs for Outside Thenhippalam) */}
+                    {isOutsideSector ? (
+                      <div className="space-y-3">
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cream/70">
+                            Sector *
+                          </label>
+                          <select
+                            required
+                            value={form.sector}
+                            onChange={(e) => handleSectorChange(e.target.value)}
+                            className="w-full rounded-xl border border-amberGlow/40 bg-obsidian px-3.5 py-2.5 text-sm text-cream focus:border-amberGlow focus:outline-none"
+                          >
+                            <option value="" disabled className="bg-obsidian text-cream/40">
+                              Select Sector
                             </option>
-                          ))}
-                        </select>
-                      </div>
+                            {sectorNames.map((sec) => (
+                              <option
+                                key={sec}
+                                value={sec}
+                                className={`bg-obsidian ${
+                                  sec === OUTSIDE_SECTOR_VALUE
+                                    ? "text-amberGlow"
+                                    : "text-cream"
+                                }`}
+                              >
+                                {sec}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
 
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cream/70">
-                          Unit *
-                        </label>
-                        <select
-                          required
-                          disabled={!form.sector}
-                          value={form.unit}
-                          onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                          className={`w-full rounded-xl border border-cream/15 bg-obsidian px-3.5 py-2.5 text-sm focus:border-amberGlow focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
-                            form.unit ? "text-cream" : "text-cream/40"
-                          }`}
-                        >
-                          <option value="" disabled className="bg-obsidian text-cream/40">
-                            Select Unit
-                          </option>
-                          {availableUnits.map((u) => (
-                            <option key={u} value={u} className="bg-obsidian text-cream">
-                              {u}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amberGlow/90">
+                              Enter Sector Name *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              autoFocus
+                              placeholder="Type your sector name"
+                              value={form.customSector}
+                              onChange={(e) =>
+                                setForm({ ...form, customSector: e.target.value })
+                              }
+                              className="w-full rounded-xl border border-amberGlow/40 bg-obsidian px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-amberGlow focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amberGlow/90">
+                              Enter Unit Name *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="Type your unit name"
+                              value={form.customUnit}
+                              onChange={(e) =>
+                                setForm({ ...form, customUnit: e.target.value })
+                              }
+                              className="w-full rounded-xl border border-amberGlow/40 bg-obsidian px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-amberGlow focus:outline-none"
+                            />
+                          </div>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cream/70">
+                              Sector *
+                            </label>
+                            <select
+                              required
+                              value={form.sector}
+                              onChange={(e) => handleSectorChange(e.target.value)}
+                              className={`w-full rounded-xl border border-cream/15 bg-obsidian px-3.5 py-2.5 text-sm focus:border-amberGlow focus:outline-none ${
+                                form.sector ? "text-cream" : "text-cream/40"
+                              }`}
+                            >
+                              <option value="" disabled className="bg-obsidian text-cream/40">
+                                Select Sector
+                              </option>
+                              {sectorNames.map((sec) => (
+                                <option
+                                  key={sec}
+                                  value={sec}
+                                  className={`bg-obsidian ${
+                                    sec === OUTSIDE_SECTOR_VALUE
+                                      ? "text-amberGlow"
+                                      : "text-cream"
+                                  }`}
+                                >
+                                  {sec}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-cream/70">
+                              Unit *
+                            </label>
+                            <select
+                              required
+                              disabled={!form.sector}
+                              value={form.unit}
+                              onChange={(e) =>
+                                setForm({ ...form, unit: e.target.value, customUnit: "" })
+                              }
+                              className={`w-full rounded-xl border border-cream/15 bg-obsidian px-3.5 py-2.5 text-sm focus:border-amberGlow focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                                form.unit ? "text-cream" : "text-cream/40"
+                              }`}
+                            >
+                              <option value="" disabled className="bg-obsidian text-cream/40">
+                                Select Unit
+                              </option>
+                              {availableUnits.map((u) => (
+                                <option key={u} value={u} className="bg-obsidian text-cream">
+                                  {u}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {form.unit === "Other" && (
+                          <div>
+                            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amberGlow/90">
+                              Specify Unit Name *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              autoFocus
+                              placeholder="Type your unit name"
+                              value={form.customUnit}
+                              onChange={(e) =>
+                                setForm({ ...form, customUnit: e.target.value })
+                              }
+                              className="w-full rounded-xl border border-amberGlow/40 bg-obsidian px-3.5 py-2.5 text-sm text-cream placeholder:text-cream/35 focus:border-amberGlow focus:outline-none"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Optional Referral Code */}
                     <div>
