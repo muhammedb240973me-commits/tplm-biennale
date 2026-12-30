@@ -43,7 +43,7 @@ export const EVENT_CONFIG = {
   // XP & Gamification Settings (ready for future Arena games & referrals)
   xp: {
     registrationBonus: 25,
-    referralBonus: 15, // Shown as upcoming in Arena / Hub
+    referralBonus: 5, // Shown as upcoming in Arena / Hub
     nextMilestone: 100,
     ranks: [
       { min: 0, label: "Observer" },

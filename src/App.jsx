@@ -24,10 +24,11 @@ import StudentHubDrawer from "./components/StudentHubDrawer";
 import Footer from "./components/Footer";
 import { ConfigProvider, useEventConfig } from "./context/ConfigContext";
 import AdminApp from "./admin/AdminApp";
+import TreasureHuntPage from "./pages/TreasureHuntPage";
 
 const INTRO_SESSION_KEY = "hsb_rocket_seen_v1";
 
-function BiennaleSite() {
+function BiennaleSite({ onNavigate }) {
   const { student, stats, openAuth, openHub } = useAuth();
   const [heroLogoError, setHeroLogoError] = useState(false);
 
@@ -458,30 +459,64 @@ function BiennaleSite() {
 
       <Footer onReplayIntro={handleReplayIntro} />
       <AuthModal />
-      <StudentHubDrawer />
+      <StudentHubDrawer
+        onOpenHunt={(huntId) =>
+          onNavigate(huntId ? `/treasure-hunt?hunt=${huntId}` : "/treasure-hunt")
+        }
+      />
     </div>
   );
 }
 
 function AppRouter() {
-  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [loc, setLoc] = useState(() => ({
+    pathname: window.location.pathname,
+    search: window.location.search,
+  }));
 
   useEffect(() => {
-    const onPop = () => setPathname(window.location.pathname);
+    const onPop = () =>
+      setLoc({
+        pathname: window.location.pathname,
+        search: window.location.search,
+      });
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  const navigate = useCallback((to) => {
+    window.history.pushState({}, "", to);
+    const url = new URL(to, window.location.origin);
+    setLoc({ pathname: url.pathname, search: url.search });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
   const isAdminRoute =
-    pathname === "/admin" || pathname.startsWith("/admin/");
+    loc.pathname === "/admin" || loc.pathname.startsWith("/admin/");
 
   if (isAdminRoute) {
-    return <AdminApp pathname={pathname} />;
+    return <AdminApp pathname={loc.pathname} />;
   }
+
+  const isTreasureHuntRoute =
+    loc.pathname === "/treasure-hunt" ||
+    loc.pathname.startsWith("/treasure-hunt/");
 
   return (
     <AuthProvider>
-      <BiennaleSite />
+      {isTreasureHuntRoute ? (
+        <>
+          <TreasureHuntPage search={loc.search} onNavigate={navigate} />
+          <AuthModal />
+          <StudentHubDrawer
+            onOpenHunt={(huntId) =>
+              navigate(huntId ? `/treasure-hunt?hunt=${huntId}` : "/treasure-hunt")
+            }
+          />
+        </>
+      ) : (
+        <BiennaleSite onNavigate={navigate} />
+      )}
     </AuthProvider>
   );
 }

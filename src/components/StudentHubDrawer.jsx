@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -11,14 +11,40 @@ import {
   Share2,
   School,
   MapPin,
+  Compass,
+  ArrowRight,
 } from "lucide-react";
 import { EVENT_CONFIG, getRankForXp } from "../config/eventConfig";
 import { useAuth } from "../context/AuthContext";
+import { supabase, isSupabaseConfigured } from "../lib/supabase";
 
-export default function StudentHubDrawer() {
+export default function StudentHubDrawer({ onOpenHunt }) {
   const { student, hubOpen, closeHub, refreshStudent, logout } = useAuth();
   const [copied, setCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeHunts, setActiveHunts] = useState([]);
+
+  useEffect(() => {
+    if (!hubOpen || !student?.pass_code || !isSupabaseConfigured || !supabase) {
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data, error } = await supabase.rpc("get_active_treasure_hunts", {
+          p_pass_code: student.pass_code,
+        });
+        if (!cancelled && !error && Array.isArray(data)) {
+          setActiveHunts(data);
+        }
+      } catch {
+        // fail silently
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hubOpen, student?.pass_code]);
 
   if (!student) return null;
 
@@ -157,6 +183,68 @@ export default function StudentHubDrawer() {
                 </div>
               </div>
             </div>
+
+            {/* Featured Treasure Hunt Card(s) — shown only when Admin enables a hunt */}
+            {activeHunts.map((hunt) => {
+              const isLive = hunt.status === "live";
+              const isUpcoming = hunt.status === "upcoming";
+              const completed =
+                hunt.total_levels > 0 && hunt.cleared_count >= hunt.total_levels;
+
+              return (
+                <div
+                  key={hunt.id}
+                  className="relative mt-4 shrink-0 overflow-hidden rounded-2xl border border-amberGlow/40 bg-gradient-to-br from-crimson/15 via-concrete to-obsidian p-4"
+                >
+                  <span className="absolute inset-x-0 top-0 h-[2px] spectrum-bar" />
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-amberGlow">
+                      <Compass className="h-3.5 w-3.5" />
+                      Treasure Hunt
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider ${
+                        isLive
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : isUpcoming
+                          ? "bg-sky-500/20 text-sky-300"
+                          : "bg-cream/10 text-cream/55"
+                      }`}
+                    >
+                      {completed ? "Completed" : hunt.status}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-1.5 font-display text-base font-bold text-cream">
+                    {hunt.title}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-cream/65">
+                    {hunt.total_levels} levels · Up to{" "}
+                    <strong className="font-mono text-amberGlow">{hunt.total_xp} XP</strong>{" "}
+                    ({hunt.points_per_level} XP/round)
+                  </p>
+
+                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-cream/60">
+                    <span>
+                      Cleared: <strong className="font-mono text-cream">{hunt.cleared_count}/{hunt.total_levels}</strong>
+                    </span>
+                    <span className="font-mono text-amberGlow">+{hunt.earned_xp} XP</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeHub();
+                      onOpenHunt?.(hunt.id);
+                    }}
+                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-amberGlow py-2.5 text-xs font-bold uppercase tracking-wider text-obsidian shadow-amber transition hover:brightness-110"
+                  >
+                    {completed ? "View Completed Hunt" : isLive ? (hunt.cleared_count > 0 ? "Continue Hunt" : "Join Hunt") : "View Hunt"}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
 
             {/* Official WhatsApp Updates Group */}
             {EVENT_CONFIG.whatsappGroupUrl?.trim() && (

@@ -30,7 +30,6 @@ export const ADMIN_NAV_ITEMS = [
     path: "/admin/treasure-hunt",
     label: "Treasure Hunt",
     icon: Compass,
-    soon: true,
   },
   {
     key: "writeups",

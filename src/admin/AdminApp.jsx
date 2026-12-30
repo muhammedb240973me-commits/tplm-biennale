@@ -5,6 +5,7 @@ import AdminLayout, { ADMIN_NAV_ITEMS } from "./AdminLayout";
 import DashboardPage from "./pages/DashboardPage";
 import DelegatesPage from "./pages/DelegatesPage";
 import SettingsPage from "./pages/SettingsPage";
+import TreasureHuntAdminPage from "./pages/TreasureHuntAdminPage";
 import ComingSoonPage from "./pages/ComingSoonPage";
 
 function resolveTabFromPath(pathname) {
@@ -187,8 +188,9 @@ export default function AdminApp({ pathname }) {
         <SettingsPage adminUserId={session.user.id} />
       )}
 
+      {activeTab === "treasure-hunt" && <TreasureHuntAdminPage />}
+
       {(activeTab === "quiz" ||
-        activeTab === "treasure-hunt" ||
         activeTab === "writeups") && <ComingSoonPage moduleKey={activeTab} />}
     </AdminLayout>
   );
