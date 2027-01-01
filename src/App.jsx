@@ -258,7 +258,7 @@ function BiennaleSite({ onNavigate }) {
             {[
               {
                 label: "Students Registered",
-                value: stats.total_registered || "—",
+                value: "300+" || "—",
                 icon: Users,
               },
               {
@@ -268,12 +268,12 @@ function BiennaleSite({ onNavigate }) {
               },
               {
                 label: "Schools Joining",
-                value: stats.schools_represented || "—",
+                value: "20+" || "—",
                 icon: School,
               },
               {
                 label: "Active Sectors",
-                value: stats.active_sectors || "—",
+                value: "10" || "—",
                 icon: Layers,
               },
             ].map((item) => {
