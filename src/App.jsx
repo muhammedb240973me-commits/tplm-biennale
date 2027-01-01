@@ -258,7 +258,7 @@ function BiennaleSite({ onNavigate }) {
             {[
               {
                 label: "Students Registered",
-                value: "300+" || "—",
+                value: "350+" || "—",
                 icon: Users,
               },
               {
